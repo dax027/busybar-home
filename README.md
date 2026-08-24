@@ -72,7 +72,7 @@ local and do not commit or share them casually.
 | Scene | Public front display | Private rear cue |
 | --- | --- | --- |
 | Deep focus | Animated work checklist with large `BUSY` | `DEEP FOCUS` — One task. No inbox. |
-| Focused | Distractions collapsing into a cyan-violet `FOCUSED` lock | `FLOW STATE` — Hold the thread. |
+| Focused | Autofocus brackets snapping a blurred wordmark into crisp `FOCUSED` | `FLOW STATE` — Hold the thread. |
 | Concentrating | A flashing PET-scan brain firing into a scrolling `CONCENTRATING` | `DEEP WORK` — Working it through. |
 | In a meeting | Animated live microphone with `ON A CALL` | `MEETING MODE` — Capture decisions. |
 | Available | Mint-green neon `FREE` sign | `RESET WINDOW` — Clear quick replies. |

@@ -46,7 +46,7 @@ SCENE_PRESETS = (
     ScenePreset(
         id="focused",
         label="Focused",
-        description="Scattered distractions collapse into a precise focus lock.",
+        description="An autofocus scan snaps a blurred wordmark into a crisp lock.",
         scene=DisplayScene.from_text(
             "Focused",
             "FOCUSED",
