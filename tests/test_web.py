@@ -16,6 +16,9 @@ def test_dashboard_page_and_state_load_without_hardware() -> None:
 
     assert page.status_code == 200
     assert "Set the signal" in page.text
+    assert 'width="360"' in page.text
+    assert 'height="80"' in page.text
+    assert "20260825-led-matrix" in page.text
     assert logs_page.status_code == 200
     assert "Device" in logs_page.text
     assert state.status_code == 200

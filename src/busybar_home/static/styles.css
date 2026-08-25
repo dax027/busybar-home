@@ -188,7 +188,7 @@ h1 span { color: #8d9187; }
   box-shadow: 0 0 30px color-mix(in srgb, var(--scene-color, var(--lime)) 24%, transparent);
 }
 .front-preview-fallback { display: grid; width: 100%; height: 100%; place-items: center; }
-#live-front-preview { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#live-front-preview { display: block; width: 100%; height: 100%; image-rendering: auto; }
 #live-front-preview[hidden] { display: none; }
 .device-stage.has-live-frame .front-display { background: #050505; box-shadow: 0 0 24px rgba(255,255,255,.07); text-shadow: none; }
 .device-stage.has-live-frame .front-display::after { display: none; }

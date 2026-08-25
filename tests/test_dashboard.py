@@ -37,7 +37,9 @@ def test_focused_scene_exposes_lock_animation_and_flow_cue() -> None:
     assert focused["front"]["text"] == "FOCUSED"
     assert focused["front"]["color"] == "#3FE7FF"
     assert focused["front_animated"] is True
-    assert focused["front_preview"] == "/static/animations/focused_lock_72x16.webp"
+    assert focused["front_preview"] == (
+        "/static/animations/focused_lock_72x16.webp?v=20260824-autofocus"
+    )
     assert focused["back"]["text"] == "FLOW STATE"
     assert focused["rear_cue"] == "Hold the thread."
 

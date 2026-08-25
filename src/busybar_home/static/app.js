@@ -43,9 +43,10 @@ let selectedPreviewLabel = "Choose a scene";
 const FRONT_SCREEN_WIDTH = 72;
 const FRONT_SCREEN_HEIGHT = 16;
 const FRONT_SCREEN_RGB_BYTES = FRONT_SCREEN_WIDTH * FRONT_SCREEN_HEIGHT * 3;
+const LIVE_PIXEL_PITCH = 5;
+const LIVE_PIXEL_SIZE = 4;
 const LIVE_FRAME_RECONNECT_MS = 1500;
 const liveFrontContext = liveFrontPreview.getContext("2d");
-const liveFrontImage = liveFrontContext.createImageData(FRONT_SCREEN_WIDTH, FRONT_SCREEN_HEIGHT);
 
 function showToast(message) {
   toast.textContent = message;
@@ -70,21 +71,48 @@ function showLiveFrameFallback() {
   previewScene.textContent = selectedPreviewLabel;
 }
 
-function paintRgbFrame(rgb, image, context) {
-  const rgba = image.data;
-  for (let source = 0, target = 0; source < rgb.length; source += 3, target += 4) {
-    rgba[target] = rgb[source];
-    rgba[target + 1] = rgb[source + 1];
-    rgba[target + 2] = rgb[source + 2];
-    rgba[target + 3] = 255;
+function addLedPath(context, x, y) {
+  context.roundRect(
+    x * LIVE_PIXEL_PITCH + 0.5,
+    y * LIVE_PIXEL_PITCH + 0.5,
+    LIVE_PIXEL_SIZE,
+    LIVE_PIXEL_SIZE,
+    1.25,
+  );
+}
+
+function paintRgbFrame(rgb, context) {
+  context.fillStyle = "#020403";
+  context.fillRect(0, 0, liveFrontPreview.width, liveFrontPreview.height);
+
+  // The native dashboard presents the panel as an LED matrix, including dim wells for
+  // pixels that are currently off. Draw those once beneath the exact device colors.
+  context.beginPath();
+  for (let y = 0; y < FRONT_SCREEN_HEIGHT; y += 1) {
+    for (let x = 0; x < FRONT_SCREEN_WIDTH; x += 1) addLedPath(context, x, y);
   }
-  context.putImageData(image, 0, 0);
+  context.fillStyle = "rgba(225, 235, 225, 0.055)";
+  context.fill();
+
+  for (let source = 0, pixel = 0; source < rgb.length; source += 3, pixel += 1) {
+    const red = rgb[source];
+    const green = rgb[source + 1];
+    const blue = rgb[source + 2];
+    if (Math.max(red, green, blue) < 5) continue;
+
+    const x = pixel % FRONT_SCREEN_WIDTH;
+    const y = Math.floor(pixel / FRONT_SCREEN_WIDTH);
+    context.beginPath();
+    addLedPath(context, x, y);
+    context.fillStyle = `rgb(${red} ${green} ${blue})`;
+    context.fill();
+  }
 }
 
 function drawLiveFrontFrame(buffer) {
   const rgb = new Uint8Array(buffer);
   if (rgb.byteLength !== FRONT_SCREEN_RGB_BYTES) return;
-  paintRgbFrame(rgb, liveFrontImage, liveFrontContext);
+  paintRgbFrame(rgb, liveFrontContext);
   liveFrontPreview.hidden = false;
   frontPreviewFallback.hidden = true;
   stage.classList.add("has-live-frame");

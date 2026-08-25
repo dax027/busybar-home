@@ -56,7 +56,7 @@ SCENE_PRESETS = (
             FrontStyle.STATUS,
             DisplayAnimation("focused_lock_72x16.anim", stock=False),
         ),
-        front_preview="/static/animations/focused_lock_72x16.webp",
+        front_preview="/static/animations/focused_lock_72x16.webp?v=20260824-autofocus",
     ),
     ScenePreset(
         id="concentrating",
