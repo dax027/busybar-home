@@ -18,7 +18,10 @@ def test_dashboard_page_and_state_load_without_hardware() -> None:
     assert "Set the signal" in page.text
     assert 'width="360"' in page.text
     assert 'height="80"' in page.text
-    assert "20260825-led-matrix" in page.text
+    assert "20260825-dashboard-order" in page.text
+    assert page.text.index('id="device-stage"') < page.text.index('id="scene-grid"')
+    assert page.text.index('id="scene-grid"') < page.text.index('id="ticker-form"')
+    assert page.text.index('id="ticker-form"') < page.text.index('id="device-status"')
     assert logs_page.status_code == 200
     assert "Device" in logs_page.text
     assert state.status_code == 200

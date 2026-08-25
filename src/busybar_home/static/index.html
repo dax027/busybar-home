@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#11130f" />
     <title>BUSY Bar Home</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20260825-led-matrix" />
-    <script src="/static/app.js?v=20260825-led-matrix" defer></script>
+    <link rel="stylesheet" href="/static/styles.css?v=20260825-dashboard-order" />
+    <script src="/static/app.js?v=20260825-dashboard-order" defer></script>
   </head>
   <body>
     <div class="ambient ambient-one"></div>
@@ -66,38 +66,15 @@
         </div>
       </section>
 
-      <section class="device-status-panel" aria-labelledby="device-status-heading">
-        <div class="status-heading">
+      <section class="scenes-section" aria-labelledby="scenes-heading">
+        <div class="section-heading">
           <div>
-            <p class="eyebrow">Device health</p>
-            <h2 id="device-status-heading">Status for <span id="device-name">BUSY Bar</span></h2>
+            <p class="eyebrow">Quick signals</p>
+            <h2 id="scenes-heading">Choose a scene</h2>
           </div>
-          <button class="refresh-button" type="button" id="refresh-status">Refresh status</button>
+          <p>One click updates both displays.</p>
         </div>
-        <div class="status-grid" id="device-status" aria-live="polite">
-          <article class="status-card battery-status-card">
-            <span>Battery</span>
-            <strong id="status-battery">—</strong>
-            <div class="battery-meter" aria-hidden="true"><i id="battery-meter-level"></i></div>
-          </article>
-          <article class="status-card">
-            <span>Power</span>
-            <strong id="status-power">—</strong>
-          </article>
-          <article class="status-card">
-            <span>Firmware</span>
-            <strong id="status-firmware">—</strong>
-          </article>
-          <article class="status-card">
-            <span>API</span>
-            <strong id="status-api">—</strong>
-          </article>
-          <article class="status-card">
-            <span>Uptime</span>
-            <strong id="status-uptime">—</strong>
-          </article>
-        </div>
-        <p class="status-note" id="status-note">Loading device status…</p>
+        <div class="scene-grid" id="scene-grid" aria-live="polite"></div>
       </section>
 
       <section class="ticker-section" aria-labelledby="ticker-heading">
@@ -174,15 +151,38 @@
         </form>
       </section>
 
-      <section class="scenes-section" aria-labelledby="scenes-heading">
-        <div class="section-heading">
+      <section class="device-status-panel" aria-labelledby="device-status-heading">
+        <div class="status-heading">
           <div>
-            <p class="eyebrow">Quick signals</p>
-            <h2 id="scenes-heading">Choose a scene</h2>
+            <p class="eyebrow">Device health</p>
+            <h2 id="device-status-heading">Status for <span id="device-name">BUSY Bar</span></h2>
           </div>
-          <p>One click updates both displays.</p>
+          <button class="refresh-button" type="button" id="refresh-status">Refresh status</button>
         </div>
-        <div class="scene-grid" id="scene-grid" aria-live="polite"></div>
+        <div class="status-grid" id="device-status" aria-live="polite">
+          <article class="status-card battery-status-card">
+            <span>Battery</span>
+            <strong id="status-battery">—</strong>
+            <div class="battery-meter" aria-hidden="true"><i id="battery-meter-level"></i></div>
+          </article>
+          <article class="status-card">
+            <span>Power</span>
+            <strong id="status-power">—</strong>
+          </article>
+          <article class="status-card">
+            <span>Firmware</span>
+            <strong id="status-firmware">—</strong>
+          </article>
+          <article class="status-card">
+            <span>API</span>
+            <strong id="status-api">—</strong>
+          </article>
+          <article class="status-card">
+            <span>Uptime</span>
+            <strong id="status-uptime">—</strong>
+          </article>
+        </div>
+        <p class="status-note" id="status-note">Loading device status…</p>
       </section>
     </main>
 

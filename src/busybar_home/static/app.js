@@ -71,30 +71,32 @@ function showLiveFrameFallback() {
   previewScene.textContent = selectedPreviewLabel;
 }
 
-function addLedPath(context, x, y) {
+function addLedPath(context, x, y, pitch, size, radius) {
   context.roundRect(
-    x * LIVE_PIXEL_PITCH + 0.5,
-    y * LIVE_PIXEL_PITCH + 0.5,
-    LIVE_PIXEL_SIZE,
-    LIVE_PIXEL_SIZE,
-    1.25,
+    x * pitch + 0.5,
+    y * pitch + 0.5,
+    size,
+    size,
+    radius,
   );
 }
 
-function paintRgbFrame(rgb, context) {
+function paintRgbFrame(rgb, context, pitch, size, radius, channels = 3) {
   context.fillStyle = "#020403";
-  context.fillRect(0, 0, liveFrontPreview.width, liveFrontPreview.height);
+  context.fillRect(0, 0, context.canvas.width, context.canvas.height);
 
   // The native dashboard presents the panel as an LED matrix, including dim wells for
   // pixels that are currently off. Draw those once beneath the exact device colors.
   context.beginPath();
   for (let y = 0; y < FRONT_SCREEN_HEIGHT; y += 1) {
-    for (let x = 0; x < FRONT_SCREEN_WIDTH; x += 1) addLedPath(context, x, y);
+    for (let x = 0; x < FRONT_SCREEN_WIDTH; x += 1) {
+      addLedPath(context, x, y, pitch, size, radius);
+    }
   }
   context.fillStyle = "rgba(225, 235, 225, 0.055)";
   context.fill();
 
-  for (let source = 0, pixel = 0; source < rgb.length; source += 3, pixel += 1) {
+  for (let source = 0, pixel = 0; source < rgb.length; source += channels, pixel += 1) {
     const red = rgb[source];
     const green = rgb[source + 1];
     const blue = rgb[source + 2];
@@ -103,7 +105,7 @@ function paintRgbFrame(rgb, context) {
     const x = pixel % FRONT_SCREEN_WIDTH;
     const y = Math.floor(pixel / FRONT_SCREEN_WIDTH);
     context.beginPath();
-    addLedPath(context, x, y);
+    addLedPath(context, x, y, pitch, size, radius);
     context.fillStyle = `rgb(${red} ${green} ${blue})`;
     context.fill();
   }
@@ -112,7 +114,7 @@ function paintRgbFrame(rgb, context) {
 function drawLiveFrontFrame(buffer) {
   const rgb = new Uint8Array(buffer);
   if (rgb.byteLength !== FRONT_SCREEN_RGB_BYTES) return;
-  paintRgbFrame(rgb, liveFrontContext);
+  paintRgbFrame(rgb, liveFrontContext, LIVE_PIXEL_PITCH, LIVE_PIXEL_SIZE, 1.25);
   liveFrontPreview.hidden = false;
   frontPreviewFallback.hidden = true;
   stage.classList.add("has-live-frame");
@@ -269,7 +271,7 @@ function render(state) {
     card.style.setProperty("--card-color", preset.front.color);
     card.setAttribute("aria-pressed", String(preset.id === state.active_preset));
     const frontText = preset.front_preview
-      ? `<img class="native-animation-preview" src="${preset.front_preview}" alt="${preset.label} animated front display">`
+      ? `<span class="tile-led-preview"><img src="${preset.front_preview}" alt="${preset.label} animated front display"></span>`
       : preset.front_style === "terminal"
       ? `&gt; ${preset.front.text}<span class="front-cursor">_</span>`
       : preset.front_style === "low_battery"

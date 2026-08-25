@@ -353,6 +353,7 @@ h1 span { color: #8d9187; }
 }
 
 .device-status-panel {
+  margin-top: 42px;
   padding: 30px;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -514,7 +515,10 @@ h1 span { color: #8d9187; }
 .scene-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.045); }
 .scene-card:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
 .scene-card.active { border-color: var(--card-color); box-shadow: inset 0 -3px var(--card-color); }
-.card-display { height: 64px; display: grid; place-items: center; margin-bottom: 18px; border-radius: 7px; background-color: var(--card-color); color: #000; font: 700 17px/1 "DM Mono", monospace; letter-spacing: .1em; text-transform: uppercase; text-shadow: -1px -1px 0 #fff, 0 -1px 0 #fff, 1px -1px 0 #fff, -1px 0 0 #fff, 1px 0 0 #fff, -1px 1px 0 #fff, 0 1px 0 #fff, 1px 1px 0 #fff; background-image: radial-gradient(circle, rgba(0,0,0,.13) 1px, transparent 1.2px); background-size: 5px 5px; box-shadow: 0 10px 25px color-mix(in srgb, var(--card-color) 14%, transparent); }
+.card-display { height: 72px; display: grid; place-items: center; margin-bottom: 18px; border-radius: 7px; background-color: var(--card-color); color: #000; font: 700 17px/1 "DM Mono", monospace; letter-spacing: .1em; text-transform: uppercase; text-shadow: -1px -1px 0 #fff, 0 -1px 0 #fff, 1px -1px 0 #fff, -1px 0 0 #fff, 1px 0 0 #fff, -1px 1px 0 #fff, 0 1px 0 #fff, 1px 1px 0 #fff; background-image: radial-gradient(circle, rgba(0,0,0,.13) 1px, transparent 1.2px); background-size: 5px 5px; box-shadow: 0 10px 25px color-mix(in srgb, var(--card-color) 14%, transparent); }
+.tile-led-preview { position: relative; display: block; width: 100%; aspect-ratio: 72 / 16; overflow: hidden; border-radius: 5px; background: #020403; }
+.tile-led-preview img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.tile-led-preview::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, transparent 0 1.45px, rgba(0,0,0,.2) 1.7px 2px); background-size: 4px 4px; }
 .scene-title { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 7px; font-size: 15px; font-weight: 600; }
 .scene-title i { width: 8px; height: 8px; border-radius: 50%; background: var(--card-color); box-shadow: 0 0 10px var(--card-color); }
 .scene-card p { min-height: 38px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
