@@ -208,6 +208,36 @@ SCENE_PRESETS = (
         ),
         front_preview="/static/animations/daydreaming_72x16.webp",
     ),
+    ScenePreset(
+        id="get-out",
+        label="Get out",
+        description="For emergencies requiring unusually direct communication.",
+        scene=DisplayScene.from_text(
+            "Get out",
+            "GET OUT",
+            "ABSOLUTELY NOT",
+            "#FF3030",
+            "Please try again later.",
+            FrontStyle.STATUS,
+            DisplayAnimation("get_out_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/get_out_72x16.webp?v=20260825-native-emoji",
+    ),
+    ScenePreset(
+        id="hungover",
+        label="Hungover",
+        description="A queasy system-status report for mornings with consequences.",
+        scene=DisplayScene.from_text(
+            "Hungover",
+            "HUNGOVER",
+            "RECOVERY MODE",
+            "#A6FF5C",
+            "Water. Coffee. Survive.",
+            FrontStyle.STATUS,
+            DisplayAnimation("hungover_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/hungover_72x16.webp",
+    ),
 )
 
 

@@ -190,3 +190,32 @@ def test_daydreaming_scene_exposes_sky_style_and_personal_cue() -> None:
     assert preset["front_preview"] == "/static/animations/daydreaming_72x16.webp"
     assert preset["back"]["text"] == "WANDER MODE"
     assert preset["rear_cue"] == "Let ideas drift."
+
+
+def test_get_out_scene_exposes_warning_animation() -> None:
+    controller = DashboardController(FakeDeviceClient())
+
+    state, _snapshot = controller.activate("get-out")
+    preset = next(item for item in state["presets"] if item["id"] == "get-out")
+
+    assert preset["front"]["text"] == "GET OUT"
+    assert preset["front"]["color"] == "#FF3030"
+    assert preset["front_animated"] is True
+    assert preset["front_preview"] == (
+        "/static/animations/get_out_72x16.webp?v=20260825-native-emoji"
+    )
+    assert preset["back"]["text"] == "ABSOLUTELY NOT"
+
+
+def test_hungover_scene_exposes_recovery_animation() -> None:
+    controller = DashboardController(FakeDeviceClient())
+
+    state, _snapshot = controller.activate("hungover")
+    preset = next(item for item in state["presets"] if item["id"] == "hungover")
+
+    assert preset["front"]["text"] == "HUNGOVER"
+    assert preset["front"]["color"] == "#A6FF5C"
+    assert preset["front_animated"] is True
+    assert preset["front_preview"] == "/static/animations/hungover_72x16.webp"
+    assert preset["back"]["text"] == "RECOVERY MODE"
+    assert preset["rear_cue"] == "Water. Coffee. Survive."
