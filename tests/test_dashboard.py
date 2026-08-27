@@ -219,3 +219,17 @@ def test_hungover_scene_exposes_recovery_animation() -> None:
     assert preset["front_preview"] == "/static/animations/hungover_72x16.webp"
     assert preset["back"]["text"] == "RECOVERY MODE"
     assert preset["rear_cue"] == "Water. Coffee. Survive."
+
+
+def test_exhausted_scene_exposes_low_energy_animation() -> None:
+    controller = DashboardController(FakeDeviceClient())
+
+    state, _snapshot = controller.activate("exhausted")
+    preset = next(item for item in state["presets"] if item["id"] == "exhausted")
+
+    assert preset["front"]["text"] == "EXHAUSTED"
+    assert preset["front"]["color"] == "#9AC4FF"
+    assert preset["front_animated"] is True
+    assert preset["front_preview"] == "/static/animations/exhausted_72x16.webp"
+    assert preset["back"]["text"] == "POWER SAVE"
+    assert preset["rear_cue"] == "Minimum viable effort."

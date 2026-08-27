@@ -238,6 +238,21 @@ SCENE_PRESETS = (
         ),
         front_preview="/static/animations/hungover_72x16.webp",
     ),
+    ScenePreset(
+        id="exhausted",
+        label="Exhausted",
+        description="A sagging status report with an energy meter approaching empty.",
+        scene=DisplayScene.from_text(
+            "Exhausted",
+            "EXHAUSTED",
+            "POWER SAVE",
+            "#9AC4FF",
+            "Minimum viable effort.",
+            FrontStyle.STATUS,
+            DisplayAnimation("exhausted_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/exhausted_72x16.webp",
+    ),
 )
 
 
