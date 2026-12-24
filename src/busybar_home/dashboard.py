@@ -267,6 +267,20 @@ SCENE_PRESETS = (
         ),
         front_preview="/static/animations/christmas_72x16.webp",
     ),
+    ScenePreset(
+        id="new-year",
+        label="Happy New Year",
+        description="A big 3-2-1 countdown, fireworks, and a midnight greeting.",
+        scene=DisplayScene.from_text(
+            "Happy New Year",
+            "HAPPY NEW YEAR",
+            "MIDNIGHT",
+            "#FFC24C",
+            "Happy New Year!",
+            front_animation=DisplayAnimation("new_year_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/new_year_72x16.webp",
+    ),
 )
 
 
