@@ -31,6 +31,8 @@
 
 ## Git hygiene
 
+- This is a personal home project. The approved Git remote is `dax027/busybar-home` on personal
+  GitHub. Keep project files, deployments, and backups off AH systems, including AH's GitHub.
 - Preserve unrelated user changes. Do not rewrite history or use destructive Git commands.
 - Keep generated caches, virtual environments, coverage output, `.env` files, and credentials out
   of version control.

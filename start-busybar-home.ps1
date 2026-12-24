@@ -9,9 +9,7 @@ if (-not (Test-Path -LiteralPath $dashboard)) {
 
 $env:BUSYBAR_CLIENT = "official"
 $env:BUSYBAR_ALLOW_HARDWARE = "true"
-if (-not $env:BUSYBAR_DEVICE_ADDRESS) {
-    $env:BUSYBAR_DEVICE_ADDRESS = "10.0.4.20"
-}
+. (Join-Path $projectRoot "scripts\configure-device-address.ps1")
 
 Write-Host "BUSY Bar Home is starting at http://127.0.0.1:8765"
 Write-Host "Press Ctrl+C in this window to stop it."

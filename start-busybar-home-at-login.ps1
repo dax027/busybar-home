@@ -24,9 +24,7 @@ function Test-DashboardPort {
 if (-not (Test-DashboardPort)) {
     $env:BUSYBAR_CLIENT = "official"
     $env:BUSYBAR_ALLOW_HARDWARE = "true"
-    if (-not $env:BUSYBAR_DEVICE_ADDRESS) {
-        $env:BUSYBAR_DEVICE_ADDRESS = "10.0.4.20"
-    }
+    . (Join-Path $projectRoot "scripts\configure-device-address.ps1")
 
     Start-Process -FilePath $dashboard -WorkingDirectory $projectRoot -WindowStyle Hidden
 

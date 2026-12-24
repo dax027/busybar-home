@@ -11,6 +11,7 @@ def test_dashboard_page_and_state_load_without_hardware() -> None:
 
     with TestClient(create_web_app(client=fake)) as client:
         page = client.get("/")
+        javascript = client.get("/static/app.js")
         logs_page = client.get("/logs")
         state = client.get("/api/dashboard")
 
@@ -19,9 +20,13 @@ def test_dashboard_page_and_state_load_without_hardware() -> None:
     assert 'width="360"' in page.text
     assert 'height="80"' in page.text
     assert "20260825-dashboard-order" in page.text
+    assert "/static/app.js?v=20260827-live-preview" in page.text
     assert page.text.index('id="device-stage"') < page.text.index('id="scene-grid"')
     assert page.text.index('id="scene-grid"') < page.text.index('id="ticker-form"')
     assert page.text.index('id="ticker-form"') < page.text.index('id="device-status"')
+    assert javascript.status_code == 200
+    assert 'addEventListener("mouseenter", () => setPreview' not in javascript.text
+    assert 'addEventListener("focus", () => setPreview' not in javascript.text
     assert logs_page.status_code == 200
     assert "Device" in logs_page.text
     assert state.status_code == 200

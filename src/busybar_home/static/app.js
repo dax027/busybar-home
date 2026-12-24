@@ -285,8 +285,6 @@ function render(state) {
       <p>${preset.description}</p>
       <span class="card-action">Set scene →</span>
     `;
-    card.addEventListener("mouseenter", () => setPreview(preset));
-    card.addEventListener("focus", () => setPreview(preset));
     card.addEventListener("click", () => activate(preset, card));
     grid.append(card);
   });

@@ -103,9 +103,44 @@ After explicitly authorizing physical-device control and completing `uv sync`, r
 ```
 
 This launcher selects the official client, explicitly enables the hardware safety gate, and
-defaults to the USB address `10.0.4.20`. Keep
+defaults to the USB address `10.0.4.20`, selected by
+`scripts/configure-device-address.ps1`. Both foreground and sign-in launchers use that helper.
+An existing `BUSYBAR_DEVICE_ADDRESS` environment variable overrides it. Keep
 [http://127.0.0.1:8765](http://127.0.0.1:8765) bookmarked for quick access. It does not install a
 Windows startup task or expose the dashboard to other computers.
+
+For an explicit address override (for example, Wi-Fi on a reachable network):
+
+```powershell
+$env:BUSYBAR_DEVICE_ADDRESS = "192.0.2.10" # Replace with your BUSY Bar's Wi-Fi IP.
+.\start-busybar-home.ps1
+```
+
+The device address is separate from the dashboard's `127.0.0.1` bind address. The Python
+commands still default to the fake client and the USB address. Restart an already-running dashboard
+after changing its environment or the launcher address. The sign-in launcher intentionally
+leaves an existing listener alone.
+
+### Wi-Fi connectivity and charging
+
+The PC must be able to reach the bar's Wi-Fi network. A bar connected to Wi-Fi is not necessarily
+reachable from a PC on a different router, subnet, or guest network. If HTTP requests time out,
+check the PC address and routing before changing credentials or reinstalling USB drivers.
+Do not change router isolation, firewall rules, or Wi-Fi settings without reviewing the actual
+network topology.
+
+Wi-Fi API access may require the device access key. Supply it privately using the existing
+`BUSYBAR_ACCESS_TOKEN` environment variable before launching; never put a real key in these
+scripts, documentation, command transcripts, or source control. A `403` response is different
+from a connection timeout. The launchers preserve an existing token.
+
+USB charging and USB networking are separate observations. A Windows Code 10/43 network-device
+error does not establish that charging has stopped. Verify charging on the device or through
+its working official app connection. Bluetooth access alone does not prove USB power is present.
+
+Official references:
+[BUSY connectivity](https://busy.app/),
+[SDK Wi-Fi authentication](https://github.com/busy-app/busylib-py#step-1--connect-over-usb).
 
 If a scene reports that another BUSY app owns the display, close or release the BUSY app on the
 other computer, phone, or tablet and try again. Those clients can hold a higher-priority display
