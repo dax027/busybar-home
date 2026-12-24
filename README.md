@@ -48,7 +48,8 @@ records selections in memory and performs no network I/O.
 The main page also shows device name, battery level, power state, firmware, API version, and
 uptime. Status is read once when the page loads and only again when **Refresh status** is selected.
 The display preview subscribes to the firmware's live front-frame stream while the dashboard tab
-is visible, pauses when it is hidden, and falls back to the selected scene preview if the device is
+is visible. During a pause in the stream, it uses read-only screen snapshots until frames resume.
+It pauses when the tab is hidden and falls back to the selected scene preview if the device is
 unavailable. It never writes to the display.
 
 The **Custom ticker** editor generates an exact 72×16 animated preview before anything is sent to

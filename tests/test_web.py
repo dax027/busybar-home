@@ -1,9 +1,13 @@
+import asyncio
+from collections.abc import AsyncIterator
+from unittest.mock import AsyncMock, Mock
+
 from fastapi.testclient import TestClient
 
 from busybar_home.client import DisplayOwnershipError
 from busybar_home.clients.fake import FakeDeviceClient
-from busybar_home.models import DeviceLog, DisplayScene
-from busybar_home.web import create_web_app
+from busybar_home.models import DeviceLog, DisplayFrame, DisplayScene
+from busybar_home.web import _relay_front_frames, create_web_app
 
 
 def test_dashboard_page_and_state_load_without_hardware() -> None:
@@ -20,7 +24,7 @@ def test_dashboard_page_and_state_load_without_hardware() -> None:
     assert 'width="360"' in page.text
     assert 'height="80"' in page.text
     assert "20260825-dashboard-order" in page.text
-    assert "/static/app.js?v=20260827-live-preview" in page.text
+    assert "/static/app.js?v=latest-live-frame" in page.text
     assert page.text.index('id="device-stage"') < page.text.index('id="scene-grid"')
     assert page.text.index('id="scene-grid"') < page.text.index('id="ticker-form"')
     assert page.text.index('id="ticker-form"') < page.text.index('id="device-status"')
@@ -141,6 +145,91 @@ def test_front_screen_stream_uses_injected_fake_and_returns_raw_rgb() -> None:
 
     assert frame == bytes((17, 17, 17)) * (72 * 16)
     assert fake.screen_capture_count == 1
+
+
+def test_front_screen_stream_skips_frames_when_browser_send_is_blocked() -> None:
+    async def exercise() -> None:
+        sending = asyncio.Event()
+        frames_queued = asyncio.Event()
+        sent = []
+
+        async def source() -> AsyncIterator[DisplayFrame]:
+            yield DisplayFrame(72, 16, bytes([1]) * 3456)
+            await sending.wait()
+            for color in (2, 3, 4):
+                yield DisplayFrame(72, 16, bytes([color]) * 3456)
+            frames_queued.set()
+
+        async def send(frame: bytes) -> None:
+            sent.append(frame[0])
+            sending.set()
+            await frames_queued.wait()
+
+        socket = AsyncMock()
+        socket.receive.side_effect = asyncio.Event().wait
+        socket.send_bytes.side_effect = send
+        await asyncio.wait_for(_relay_front_frames(socket, source()), timeout=2)
+        assert sent == [1, 4]
+
+    asyncio.run(exercise())
+
+
+def test_front_screen_stream_closes_device_stream_on_browser_disconnect() -> None:
+    async def exercise() -> None:
+        started = asyncio.Event()
+        closed = asyncio.Event()
+
+        async def source() -> AsyncIterator[DisplayFrame]:
+            try:
+                started.set()
+                await asyncio.Event().wait()
+                yield DisplayFrame(72, 16, bytes(3456))
+            finally:
+                closed.set()
+
+        async def disconnect() -> dict[str, str]:
+            await started.wait()
+            return {"type": "websocket.disconnect"}
+
+        socket = AsyncMock()
+        socket.receive.side_effect = disconnect
+        await asyncio.wait_for(_relay_front_frames(socket, source()), timeout=2)
+        assert closed.is_set()
+        socket.send_bytes.assert_not_awaited()
+
+    asyncio.run(exercise())
+
+
+def test_front_screen_stream_uses_snapshots_during_a_stall(monkeypatch) -> None:
+    monkeypatch.setattr("busybar_home.web.FRONT_STREAM_STALL_SECONDS", 0.06)
+    monkeypatch.setattr("busybar_home.web.FRONT_FRAME_COALESCE_SECONDS", 0)
+
+    async def exercise() -> None:
+        resume = asyncio.Event()
+        sent = []
+
+        def frame(color: int) -> DisplayFrame:
+            return DisplayFrame(72, 16, bytes([color]) * 3456)
+
+        async def source() -> AsyncIterator[DisplayFrame]:
+            yield frame(1)
+            await resume.wait()
+            yield frame(3)
+
+        async def send(rgb: bytes) -> None:
+            sent.append(rgb[0])
+            if rgb[0] == 2:
+                resume.set()
+
+        snapshot = Mock(return_value=frame(2))
+        socket = AsyncMock()
+        socket.receive.side_effect = asyncio.Event().wait
+        socket.send_bytes.side_effect = send
+        await asyncio.wait_for(_relay_front_frames(socket, source(), snapshot=snapshot), timeout=2)
+        assert sent == [1, 2, 3]
+        snapshot.assert_called_once_with()
+
+    asyncio.run(exercise())
 
 
 def test_device_log_capture_uses_injected_fake_only_when_requested() -> None:

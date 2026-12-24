@@ -38,6 +38,8 @@ let deviceClientMode = "fake";
 let liveFrameSocket = null;
 let liveFrameReconnectTimer = null;
 let liveFrameFailures = 0;
+let pendingLiveFrame = null;
+let liveFramePaint = null;
 let selectedPreviewLabel = "Choose a scene";
 
 const FRONT_SCREEN_WIDTH = 72;
@@ -122,6 +124,24 @@ function drawLiveFrontFrame(buffer) {
   liveFrameFailures = 0;
 }
 
+function queueLiveFrontFrame(buffer) {
+  if (!(buffer instanceof ArrayBuffer) || buffer.byteLength !== FRONT_SCREEN_RGB_BYTES) return;
+  pendingLiveFrame = buffer;
+  if (liveFramePaint !== null) return;
+  liveFramePaint = requestAnimationFrame(() => {
+    liveFramePaint = null;
+    const frame = pendingLiveFrame;
+    pendingLiveFrame = null;
+    if (frame && !document.hidden) drawLiveFrontFrame(frame);
+  });
+}
+
+function clearPendingLiveFrame() {
+  if (liveFramePaint !== null) cancelAnimationFrame(liveFramePaint);
+  liveFramePaint = null;
+  pendingLiveFrame = null;
+}
+
 function scheduleLiveFrontReconnect() {
   clearTimeout(liveFrameReconnectTimer);
   if (deviceClientMode !== "official" || document.hidden) return;
@@ -143,10 +163,12 @@ function connectLiveFrontPreview() {
   liveFrameSocket = socket;
 
   socket.addEventListener("message", (event) => {
-    if (event.data instanceof ArrayBuffer) drawLiveFrontFrame(event.data);
+    if (liveFrameSocket === socket) queueLiveFrontFrame(event.data);
   });
   socket.addEventListener("close", () => {
-    if (liveFrameSocket === socket) liveFrameSocket = null;
+    if (liveFrameSocket !== socket) return;
+    liveFrameSocket = null;
+    clearPendingLiveFrame();
     liveFrameFailures += 1;
     if (liveFrameFailures >= 3) showLiveFrameFallback();
     scheduleLiveFrontReconnect();
@@ -156,6 +178,7 @@ function connectLiveFrontPreview() {
 function disconnectLiveFrontPreview() {
   clearTimeout(liveFrameReconnectTimer);
   liveFrameReconnectTimer = null;
+  clearPendingLiveFrame();
   if (!liveFrameSocket) return;
   const socket = liveFrameSocket;
   liveFrameSocket = null;

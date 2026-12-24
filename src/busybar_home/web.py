@@ -1,6 +1,7 @@
 """Local web dashboard for choosing BUSY Bar display scenes."""
 
-from collections.abc import AsyncIterator
+import asyncio
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from io import BytesIO
@@ -16,6 +17,7 @@ from busybar_home.client import DeviceClient, DisplayOwnershipError
 from busybar_home.config import Settings
 from busybar_home.dashboard import DashboardController
 from busybar_home.factory import create_client
+from busybar_home.models import DisplayFrame
 from busybar_home.ticker import (
     MAX_MESSAGE_LENGTH,
     MAX_SPEED,
@@ -26,6 +28,98 @@ from busybar_home.ticker import (
 )
 
 STATIC_DIR = Path(__file__).with_name("static")
+FRONT_FRAME_COALESCE_SECONDS = 0.02
+FRONT_STREAM_STALL_SECONDS = 0.22
+FRONT_SNAPSHOT_INTERVAL_SECONDS = 0.2
+
+
+async def _relay_front_frames(
+    websocket: WebSocket,
+    frames: AsyncIterator[DisplayFrame],
+    *,
+    snapshot: Callable[[], DisplayFrame] | None = None,
+) -> None:
+    """Keep the newest frame available, using screen reads only while the stream stalls."""
+    loop = asyncio.get_running_loop()
+    ready = asyncio.Event()
+    latest: bytes | None = None
+    source_done = False
+    last_stream_frame = loop.time()
+
+    def publish(frame: DisplayFrame) -> None:
+        nonlocal latest
+        latest = frame.rgb
+        ready.set()
+
+    async def read_frames() -> None:
+        nonlocal last_stream_frame, source_done
+        try:
+            async for frame in frames:
+                last_stream_frame = loop.time()
+                publish(frame)
+        finally:
+            try:
+                close = getattr(frames, "aclose", None)
+                if close is not None:
+                    await close()
+            finally:
+                source_done = True
+                ready.set()
+
+    async def fill_stream_gaps(read_screen: Callable[[], DisplayFrame]) -> None:
+        next_snapshot = 0.0
+        while True:
+            observed_frame = last_stream_frame
+            due = max(observed_frame + FRONT_STREAM_STALL_SECONDS, next_snapshot)
+            delay = due - loop.time()
+            if delay > 0:
+                await asyncio.sleep(delay)
+                continue
+            next_snapshot = loop.time() + FRONT_SNAPSHOT_INTERVAL_SECONDS
+            try:
+                frame = await asyncio.to_thread(read_screen)
+            except Exception:
+                # A failed snapshot shouldn't interrupt the primary stream.
+                continue
+            if not source_done and last_stream_frame == observed_frame:
+                publish(frame)
+
+    async def send_frames() -> None:
+        nonlocal latest
+        while True:
+            await ready.wait()
+            if latest is None:
+                return
+            # The upstream socket can release several old frames at once after a pause.
+            if not source_done:
+                await asyncio.sleep(FRONT_FRAME_COALESCE_SECONDS)
+            frame, latest = latest, None
+            ready.clear()
+            await websocket.send_bytes(frame)
+            if source_done and latest is None:
+                return
+
+    async def watch_disconnect() -> None:
+        while (await websocket.receive())["type"] != "websocket.disconnect":
+            pass
+
+    reader = asyncio.create_task(read_frames())
+    sender = asyncio.create_task(send_frames())
+    watcher = asyncio.create_task(watch_disconnect())
+    tasks = [reader, sender, watcher]
+    if snapshot is not None:
+        tasks.append(asyncio.create_task(fill_stream_gaps(snapshot)))
+    try:
+        done, _ = await asyncio.wait((sender, watcher), return_when=asyncio.FIRST_COMPLETED)
+        for task in done:
+            task.result()
+        if sender in done and watcher not in done:
+            await reader
+            await websocket.close()
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 class DynamicUpdate(BaseModel):
@@ -112,8 +206,11 @@ def create_web_app(
     async def stream_front_screen(websocket: WebSocket) -> None:
         await websocket.accept()
         try:
-            async for frame in controller.stream_front_screen_frames():
-                await websocket.send_bytes(frame.rgb)
+            await _relay_front_frames(
+                websocket,
+                controller.stream_front_screen_frames(),
+                snapshot=controller.front_screen_frame if device_mode == "official" else None,
+            )
         except WebSocketDisconnect:
             return
         except Exception:
