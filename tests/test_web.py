@@ -1,8 +1,10 @@
 import asyncio
 from collections.abc import AsyncIterator
+from io import BytesIO
 from unittest.mock import AsyncMock, Mock
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from busybar_home.client import DisplayOwnershipError
 from busybar_home.clients.fake import FakeDeviceClient
@@ -46,6 +48,32 @@ def test_scene_activation_uses_injected_fake() -> None:
     assert response.status_code == 200
     assert response.json()["state"]["active_preset"] == "available"
     assert fake.scenes[0].front.text == "FREE"
+
+
+def test_christmas_scene_offers_animated_tile_and_native_device_asset() -> None:
+    fake = FakeDeviceClient()
+
+    with TestClient(create_web_app(client=fake)) as client:
+        activated = client.post("/api/presets/christmas/activate")
+        assert activated.status_code == 200
+        preset = next(
+            item for item in activated.json()["state"]["presets"] if item["id"] == "christmas"
+        )
+        preview = client.get(preset["front_preview"])
+
+    assert fake.scenes[0].front.text == "MERRY CHRISTMAS"
+    animation = fake.scenes[0].front_animation
+    assert animation is not None and not animation.stock and animation.loop
+    from busybar_home.clients.official import ANIMATION_ASSET_DIR
+
+    assert (ANIMATION_ASSET_DIR / animation.path).read_bytes().startswith(b"bicycle0")
+    assert preview.status_code == 200
+    with Image.open(BytesIO(preview.content)) as image:
+        assert image.size == (72, 16)
+        assert image.n_frames > 24
+        image.seek(image.n_frames - 1)
+        colors = set(image.convert("RGB").get_flattened_data())
+        assert {(255, 61, 71), (74, 240, 126), (255, 251, 239), (19, 105, 63)} <= colors
 
 
 def test_ticker_preview_is_generated_without_device_command() -> None:

@@ -253,6 +253,20 @@ SCENE_PRESETS = (
         ),
         front_preview="/static/animations/exhausted_72x16.webp",
     ),
+    ScenePreset(
+        id="christmas",
+        label="Merry Christmas",
+        description="Santa dashes past, leaving a Christmas greeting in twinkling lights.",
+        scene=DisplayScene.from_text(
+            "Merry Christmas",
+            "MERRY CHRISTMAS",
+            "HOLIDAY MODE",
+            "#FF3D47",
+            "Enjoy the holiday.",
+            front_animation=DisplayAnimation("christmas_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/christmas_72x16.webp",
+    ),
 )
 
 
