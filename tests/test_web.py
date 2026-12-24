@@ -76,6 +76,56 @@ def test_christmas_scene_offers_animated_tile_and_native_device_asset() -> None:
         assert {(255, 61, 71), (74, 240, 126), (255, 251, 239), (19, 105, 63)} <= colors
 
 
+def test_new_year_scene_offers_countdown_fireworks_and_greeting() -> None:
+    fake = FakeDeviceClient()
+
+    with TestClient(create_web_app(client=fake)) as client:
+        activated = client.post("/api/presets/new-year/activate")
+        assert activated.status_code == 200
+        preset = next(
+            item for item in activated.json()["state"]["presets"] if item["id"] == "new-year"
+        )
+        preview = client.get(preset["front_preview"])
+
+    scene = fake.scenes[0]
+    assert scene.front.text == "HAPPY NEW YEAR"
+    assert scene.front_animation is not None and not scene.front_animation.stock
+    from busybar_home.clients.official import ANIMATION_ASSET_DIR
+
+    assert (ANIMATION_ASSET_DIR / scene.front_animation.path).read_bytes().startswith(b"bicycle0")
+    assert preview.status_code == 200
+    with Image.open(BytesIO(preview.content)) as image:
+        assert image.size == (72, 16)
+        assert image.info["loop"] == 0
+        samples = {}
+        elapsed = 0
+        for index in range(image.n_frames):
+            image.seek(index)
+            frame = image.convert("RGB")
+            end = elapsed + image.info["duration"]
+            for moment in (500, 1500, 2500, 3500, 5000, 7000):
+                if elapsed <= moment < end:
+                    samples[moment] = frame
+            elapsed = end
+
+    digits = {samples[moment].crop((31, 1, 41, 15)).tobytes() for moment in (500, 1500, 2500)}
+    assert len(digits) == 3
+    assert any(
+        red > 120 and blue > 75 and green < 120
+        for red, green, blue in (samples[3500].get_flattened_data())
+    )
+    greeting_colors = {(255, 248, 224), (255, 194, 76)}
+    wordmarks = [
+        [
+            pixel in greeting_colors
+            for pixel in samples[moment].crop((12, 0, 59, 15)).get_flattened_data()
+        ]
+        for moment in (5000, 7000)
+    ]
+    assert sum(wordmarks[0]) > 150
+    assert wordmarks[0] == wordmarks[1]
+
+
 def test_ticker_preview_is_generated_without_device_command() -> None:
     fake = FakeDeviceClient()
     request = {

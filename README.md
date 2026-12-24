@@ -85,6 +85,7 @@ local and do not commit or share them casually.
 | Hacking | Animated pixel mask reveal that glitches into `HACKING` | `CYBER OPS` — Map. Probe. Learn. |
 | Daydreaming | Animated sky with drifting clouds behind `DAYDREAMING` | `WANDER MODE` — Let ideas drift. |
 | Merry Christmas | Santa's sleigh followed by a twinkling red-and-green greeting between two trees | `HOLIDAY MODE` — Enjoy the holiday. |
+| Happy New Year | A 3–2–1 countdown, colorful fireworks, and a gold-and-white greeting | `MIDNIGHT` — Happy New Year! |
 
 The browser previews use the same frames shown on the BUSY Bar. Coding and Low social battery use
 the corresponding stock BUSY Bar animations; Deep focus, Focused, Concentrating, In a meeting,
