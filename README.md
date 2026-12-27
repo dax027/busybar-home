@@ -84,8 +84,16 @@ local and do not commit or share them casually.
 | Gaming | Pixel controller powering into a shifting `GAMING` wordmark | `PLAYER ONE` — Relax. Play. Recharge. |
 | Hacking | Animated pixel mask reveal that glitches into `HACKING` | `CYBER OPS` — Map. Probe. Learn. |
 | Daydreaming | Animated sky with drifting clouds behind `DAYDREAMING` | `WANDER MODE` — Let ideas drift. |
-| Merry Christmas | Santa's sleigh followed by a twinkling red-and-green greeting between two trees | `HOLIDAY MODE` — Enjoy the holiday. |
 | Happy New Year | A 3–2–1 countdown, colorful fireworks, and a gold-and-white greeting | `MIDNIGHT` — Happy New Year! |
+| Valentine's Day | Beating red hearts and a pink greeting | `VALENTINE'S DAY` — Make someone feel loved. |
+| St. Patrick's Day | A shamrock and gold sparks | `FEELING LUCKY` — A little luck goes a long way. |
+| Happy Easter | Bouncing pastel eggs and a lilac greeting | `SPRING BREAK` — Save some chocolate for later. |
+| Happy Mother's Day | A blooming pastel bouquet and a pink greeting | `FOR MOM` — Give Mom a call. |
+| Happy Father's Day | A rising gold trophy with blue and gold bursts | `FOR DAD` — Give Dad a call. |
+| Fourth of July | Red, white, and blue fireworks | `JULY FOURTH` — Enjoy the fireworks. |
+| Happy Halloween | A glowing jack-o'-lantern and swooping bats | `SPOOKY SEASON` — Keep the good candy. |
+| Happy Thanksgiving | A trotting turkey and falling leaves | `GIVE THANKS` — Save room for pie. |
+| Merry Christmas | Santa's sleigh followed by a twinkling red-and-green greeting between two trees | `HOLIDAY MODE` — Enjoy the holiday. |
 
 The browser previews use the same frames shown on the BUSY Bar. Coding and Low social battery use
 the corresponding stock BUSY Bar animations; Deep focus, Focused, Concentrating, In a meeting,
