@@ -37,7 +37,7 @@ async def _relay_front_frames(
     websocket: WebSocket,
     frames: AsyncIterator[DisplayFrame],
     *,
-    snapshot: Callable[[], DisplayFrame] | None = None,
+    snapshot: Callable[[], DisplayFrame | None] | None = None,
 ) -> None:
     """Keep the newest frame available, using screen reads only while the stream stalls."""
     loop = asyncio.get_running_loop()
@@ -66,7 +66,7 @@ async def _relay_front_frames(
                 source_done = True
                 ready.set()
 
-    async def fill_stream_gaps(read_screen: Callable[[], DisplayFrame]) -> None:
+    async def fill_stream_gaps(read_screen: Callable[[], DisplayFrame | None]) -> None:
         next_snapshot = 0.0
         while True:
             observed_frame = last_stream_frame
@@ -75,13 +75,13 @@ async def _relay_front_frames(
             if delay > 0:
                 await asyncio.sleep(delay)
                 continue
-            next_snapshot = loop.time() + FRONT_SNAPSHOT_INTERVAL_SECONDS
             try:
                 frame = await asyncio.to_thread(read_screen)
             except Exception:
                 # A failed snapshot shouldn't interrupt the primary stream.
-                continue
-            if not source_done and last_stream_frame == observed_frame:
+                frame = None
+            next_snapshot = loop.time() + FRONT_SNAPSHOT_INTERVAL_SECONDS
+            if frame is not None and not source_done and last_stream_frame == observed_frame:
                 publish(frame)
 
     async def send_frames() -> None:
@@ -209,7 +209,7 @@ def create_web_app(
             await _relay_front_frames(
                 websocket,
                 controller.stream_front_screen_frames(),
-                snapshot=controller.front_screen_frame if device_mode == "official" else None,
+                snapshot=controller.preview_snapshot if device_mode == "official" else None,
             )
         except WebSocketDisconnect:
             return

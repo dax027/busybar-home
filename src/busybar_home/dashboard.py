@@ -1,7 +1,7 @@
 """State and presets for the local dashboard."""
 
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import Lock
 
 from busybar_home.client import DeviceClient
@@ -410,48 +410,66 @@ class DashboardController:
         self._device_mode = device_mode
         self._dynamic_enabled = False
         self._active_preset: str | None = None
-        self._lock = Lock()
+        self._last_status: DeviceSnapshot | None = None
+        self._state_lock = Lock()
+        self._command_lock = Lock()
+        self._status_lock = Lock()
+        self._screen_lock = Lock()
 
     def state(self) -> dict[str, object]:
-        with self._lock:
+        with self._state_lock:
             return self._state_unlocked()
 
     def activate(self, preset_id: str) -> tuple[dict[str, object], DeviceSnapshot]:
         preset = next((item for item in SCENE_PRESETS if item.id == preset_id), None)
         if preset is None:
             raise KeyError(preset_id)
-        with self._lock:
-            self._client.show_scene(preset.scene)
-            snapshot = self._client.snapshot()
-            self._active_preset = preset.id
-            return self._state_unlocked(), snapshot
+        return self._apply_scene(preset.scene, preset.id)
 
     def device_status(self) -> DeviceSnapshot:
-        with self._lock:
-            return self._client.snapshot()
+        with self._status_lock:
+            snapshot = self._client.snapshot()
+            with self._state_lock:
+                self._last_status = snapshot
+            return snapshot
 
     def front_screen_frame(self) -> DisplayFrame:
-        with self._lock:
+        with self._screen_lock:
             return self._client.front_screen_frame()
+
+    def preview_snapshot(self) -> DisplayFrame | None:
+        """Skip background reads if a command or another screen read is in flight."""
+        if self._command_lock.locked() or not self._screen_lock.acquire(blocking=False):
+            return None
+        try:
+            return self._client.front_screen_frame()
+        finally:
+            self._screen_lock.release()
 
     def stream_front_screen_frames(self) -> AsyncIterator[DisplayFrame]:
         return self._client.stream_front_screen_frames()
 
     def activate_ticker(self, config: TickerConfig) -> tuple[dict[str, object], DeviceSnapshot]:
         """Render and deploy one user-configured ticker."""
-        scene = build_ticker_scene(config)
-        with self._lock:
+        return self._apply_scene(build_ticker_scene(config), "custom-ticker")
+
+    def _apply_scene(
+        self, scene: DisplayScene, preset_id: str
+    ) -> tuple[dict[str, object], DeviceSnapshot]:
+        with self._command_lock:
             self._client.show_scene(scene)
-            snapshot = self._client.snapshot()
-            self._active_preset = "custom-ticker"
-            return self._state_unlocked(), snapshot
+            with self._state_lock:
+                self._active_preset = preset_id
+                # A successful command confirms connectivity. Reuse prior health readings.
+                snapshot = self._last_status or DeviceSnapshot(connected=True)
+                return self._state_unlocked(), replace(snapshot, connected=True)
 
     def capture_device_logs(self) -> DeviceLog:
-        with self._lock:
+        with self._command_lock:
             return self._client.capture_logs()
 
     def set_dynamic(self, enabled: bool) -> dict[str, object]:
-        with self._lock:
+        with self._state_lock:
             self._dynamic_enabled = enabled
             return self._state_unlocked()
 

@@ -318,6 +318,8 @@ function render(state) {
 
 async function activate(preset, card) {
   card.disabled = true;
+  const action = card.querySelector(".card-action");
+  action.textContent = "Setting scene…";
   try {
     const response = await fetch(`/api/presets/${preset.id}/activate`, { method: "POST" });
     if (!response.ok) {
@@ -332,6 +334,7 @@ async function activate(preset, card) {
     showToast(error.message || "Could not update the display");
   } finally {
     card.disabled = false;
+    action.textContent = "Set scene →";
   }
 }
 
@@ -429,13 +432,11 @@ async function deployTicker(event) {
       const payload = await response.json().catch(() => ({}));
       throw new Error(errorDetail(payload, "Ticker deployment failed"));
     }
-    const payload = await response.json();
     document.querySelectorAll(".scene-card").forEach((card) => {
       card.classList.remove("active");
       card.setAttribute("aria-pressed", "false");
     });
     showTickerOnStage();
-    renderDeviceStatus(payload.device);
     connectLiveFrontPreview();
     showToast("Custom ticker is now active");
   } catch (error) {

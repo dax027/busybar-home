@@ -26,7 +26,7 @@ def test_dashboard_page_and_state_load_without_hardware() -> None:
     assert 'width="360"' in page.text
     assert 'height="80"' in page.text
     assert "20260825-dashboard-order" in page.text
-    assert "/static/app.js?v=latest-live-frame" in page.text
+    assert "/static/app.js?v=responsive-scene-selection" in page.text
     assert page.text.index('id="device-stage"') < page.text.index('id="scene-grid"')
     assert page.text.index('id="scene-grid"') < page.text.index('id="ticker-form"')
     assert page.text.index('id="ticker-form"') < page.text.index('id="device-status"')
