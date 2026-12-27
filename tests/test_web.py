@@ -26,7 +26,7 @@ def test_dashboard_page_and_state_load_without_hardware() -> None:
     assert 'width="360"' in page.text
     assert 'height="80"' in page.text
     assert "20260825-dashboard-order" in page.text
-    assert "/static/app.js?v=latest-live-frame" in page.text
+    assert "/static/app.js?v=responsive-scene-selection" in page.text
     assert page.text.index('id="device-stage"') < page.text.index('id="scene-grid"')
     assert page.text.index('id="scene-grid"') < page.text.index('id="ticker-form"')
     assert page.text.index('id="ticker-form"') < page.text.index('id="device-status"')
@@ -124,6 +124,41 @@ def test_new_year_scene_offers_countdown_fireworks_and_greeting() -> None:
     ]
     assert sum(wordmarks[0]) > 150
     assert wordmarks[0] == wordmarks[1]
+
+
+def test_holiday_tiles_follow_calendar_order_and_serve_matching_assets() -> None:
+    from busybar_home.clients.official import ANIMATION_ASSET_DIR
+
+    holidays = {
+        "new-year": "new_year",
+        "valentines-day": "valentines",
+        "st-patricks-day": "st_patricks",
+        "easter": "easter",
+        "mothers-day": "mothers_day",
+        "fathers-day": "fathers_day",
+        "july-4th": "july_4th",
+        "halloween": "halloween",
+        "thanksgiving": "thanksgiving",
+        "christmas": "christmas",
+    }
+    fake = FakeDeviceClient()
+    with TestClient(create_web_app(client=fake)) as client:
+        presets = client.get("/api/dashboard").json()["presets"]
+        assert [preset["id"] for preset in presets[-len(holidays) :]] == list(holidays)
+
+        for preset_id, asset in holidays.items():
+            activated = client.post(f"/api/presets/{preset_id}/activate")
+            assert activated.status_code == 200
+            animation = fake.scenes[-1].front_animation
+            assert animation is not None and animation.loop and not animation.stock
+            assert animation.path == f"{asset}_72x16.anim"
+            assert (ANIMATION_ASSET_DIR / animation.path).read_bytes().startswith(b"bicycle0")
+            preset = next(item for item in presets if item["id"] == preset_id)
+            assert preset["front_preview"] == f"/static/animations/{asset}_72x16.webp"
+            preview = client.get(preset["front_preview"])
+            assert preview.status_code == 200
+            with Image.open(BytesIO(preview.content)) as image:
+                assert image.size == (72, 16) and image.n_frames > 1 and image.info["loop"] == 0
 
 
 def test_ticker_preview_is_generated_without_device_command() -> None:

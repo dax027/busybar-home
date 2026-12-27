@@ -1,3 +1,6 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+
 import pytest
 
 from busybar_home.clients.fake import FakeDeviceClient
@@ -15,6 +18,52 @@ def test_controller_activates_scene_and_tracks_selection() -> None:
     assert client.scenes[-1].front.text == "BUSY"
     assert client.scenes[-1].back.text == "DEEP FOCUS"
     assert client.scenes[-1].rear_cue == "One task. No inbox."
+
+
+def test_slow_preview_does_not_block_state_or_scene_selection() -> None:
+    started, release = Event(), Event()
+
+    class SlowPreview(FakeDeviceClient):
+        def front_screen_frame(self):
+            started.set()
+            assert release.wait(3)
+            return super().front_screen_frame()
+
+    client = SlowPreview()
+    controller = DashboardController(client)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        preview = pool.submit(controller.preview_snapshot)
+        try:
+            assert started.wait(2)
+            assert pool.submit(controller.preview_snapshot).result(timeout=1) is None
+            assert pool.submit(controller.state).result(timeout=1)["active_preset"] is None
+            state, status = pool.submit(controller.activate, "available").result(timeout=1)
+            assert state["active_preset"] == "available" and status.connected
+        finally:
+            release.set()
+        assert preview.result(timeout=1) is not None
+    assert client.screen_capture_count == 1
+
+
+def test_scene_selection_returns_cached_health_without_rereading_device() -> None:
+    class StatusFailsAfterFirstRead(FakeDeviceClient):
+        reads = 0
+
+        def snapshot(self):
+            self.reads += 1
+            if self.reads > 1:
+                raise TimeoutError("device status timed out")
+            return super().snapshot()
+
+    client = StatusFailsAfterFirstRead(battery_percent=61)
+    controller = DashboardController(client)
+    cached = controller.device_status()
+
+    state, status = controller.activate("available")
+
+    assert state["active_preset"] == "available"
+    assert status == cached
+    assert client.reads == 1
 
 
 def test_focus_scene_exposes_busy_checklist_animation() -> None:

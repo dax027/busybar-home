@@ -1,7 +1,7 @@
 """State and presets for the local dashboard."""
 
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import Lock
 
 from busybar_home.client import DeviceClient
@@ -253,20 +253,7 @@ SCENE_PRESETS = (
         ),
         front_preview="/static/animations/exhausted_72x16.webp",
     ),
-    ScenePreset(
-        id="christmas",
-        label="Merry Christmas",
-        description="Santa dashes past, leaving a Christmas greeting in twinkling lights.",
-        scene=DisplayScene.from_text(
-            "Merry Christmas",
-            "MERRY CHRISTMAS",
-            "HOLIDAY MODE",
-            "#FF3D47",
-            "Enjoy the holiday.",
-            front_animation=DisplayAnimation("christmas_72x16.anim", stock=False),
-        ),
-        front_preview="/static/animations/christmas_72x16.webp",
-    ),
+    # Holiday scenes are listed in calendar order.
     ScenePreset(
         id="new-year",
         label="Happy New Year",
@@ -280,6 +267,132 @@ SCENE_PRESETS = (
             front_animation=DisplayAnimation("new_year_72x16.anim", stock=False),
         ),
         front_preview="/static/animations/new_year_72x16.webp",
+    ),
+    ScenePreset(
+        id="valentines-day",
+        label="Valentine's Day",
+        description="A double heartbeat and floating red hearts.",
+        scene=DisplayScene.from_text(
+            "Valentine's Day",
+            "HAPPY VALENTINE'S",
+            "VALENTINE'S DAY",
+            "#FF5E91",
+            "Make someone feel loved.",
+            front_animation=DisplayAnimation("valentines_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/valentines_72x16.webp",
+    ),
+    ScenePreset(
+        id="st-patricks-day",
+        label="St. Patrick's Day",
+        description="A shiny shamrock with a shower of gold.",
+        scene=DisplayScene.from_text(
+            "St. Patrick's Day",
+            "ST PATRICK'S DAY",
+            "FEELING LUCKY",
+            "#56F897",
+            "A little luck goes a long way.",
+            front_animation=DisplayAnimation("st_patricks_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/st_patricks_72x16.webp",
+    ),
+    ScenePreset(
+        id="easter",
+        label="Happy Easter",
+        description="Patterned pastel eggs bounce into a spring greeting.",
+        scene=DisplayScene.from_text(
+            "Happy Easter",
+            "HAPPY EASTER",
+            "SPRING BREAK",
+            "#B292FF",
+            "Save some chocolate for later.",
+            front_animation=DisplayAnimation("easter_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/easter_72x16.webp",
+    ),
+    ScenePreset(
+        id="mothers-day",
+        label="Happy Mother's Day",
+        description="A bouquet of pastel flowers blooms into a pink greeting.",
+        scene=DisplayScene.from_text(
+            "Happy Mother's Day",
+            "HAPPY MOTHER'S DAY",
+            "FOR MOM",
+            "#FF5E91",
+            "Give Mom a call.",
+            front_animation=DisplayAnimation("mothers_day_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/mothers_day_72x16.webp",
+    ),
+    ScenePreset(
+        id="fathers-day",
+        label="Happy Father's Day",
+        description="A gold trophy rises between blue and gold bursts.",
+        scene=DisplayScene.from_text(
+            "Happy Father's Day",
+            "HAPPY FATHER'S DAY",
+            "FOR DAD",
+            "#FFC654",
+            "Give Dad a call.",
+            front_animation=DisplayAnimation("fathers_day_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/fathers_day_72x16.webp",
+    ),
+    ScenePreset(
+        id="july-4th",
+        label="Fourth of July",
+        description="Red, white, and blue fireworks light up the panel.",
+        scene=DisplayScene.from_text(
+            "Fourth of July",
+            "HAPPY 4TH OF JULY",
+            "JULY FOURTH",
+            "#5499FF",
+            "Enjoy the fireworks.",
+            front_animation=DisplayAnimation("july_4th_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/july_4th_72x16.webp",
+    ),
+    ScenePreset(
+        id="halloween",
+        label="Happy Halloween",
+        description="Bats swoop past a flickering jack-o'-lantern.",
+        scene=DisplayScene.from_text(
+            "Happy Halloween",
+            "HAPPY HALLOWEEN",
+            "SPOOKY SEASON",
+            "#FF8B2B",
+            "Keep the good candy.",
+            front_animation=DisplayAnimation("halloween_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/halloween_72x16.webp",
+    ),
+    ScenePreset(
+        id="thanksgiving",
+        label="Happy Thanksgiving",
+        description="A turkey trots through falling autumn leaves.",
+        scene=DisplayScene.from_text(
+            "Happy Thanksgiving",
+            "HAPPY THANKSGIVING",
+            "GIVE THANKS",
+            "#FFC654",
+            "Save room for pie.",
+            front_animation=DisplayAnimation("thanksgiving_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/thanksgiving_72x16.webp",
+    ),
+    ScenePreset(
+        id="christmas",
+        label="Merry Christmas",
+        description="Santa dashes past, leaving a Christmas greeting in twinkling lights.",
+        scene=DisplayScene.from_text(
+            "Merry Christmas",
+            "MERRY CHRISTMAS",
+            "HOLIDAY MODE",
+            "#FF3D47",
+            "Enjoy the holiday.",
+            front_animation=DisplayAnimation("christmas_72x16.anim", stock=False),
+        ),
+        front_preview="/static/animations/christmas_72x16.webp",
     ),
 )
 
@@ -297,48 +410,66 @@ class DashboardController:
         self._device_mode = device_mode
         self._dynamic_enabled = False
         self._active_preset: str | None = None
-        self._lock = Lock()
+        self._last_status: DeviceSnapshot | None = None
+        self._state_lock = Lock()
+        self._command_lock = Lock()
+        self._status_lock = Lock()
+        self._screen_lock = Lock()
 
     def state(self) -> dict[str, object]:
-        with self._lock:
+        with self._state_lock:
             return self._state_unlocked()
 
     def activate(self, preset_id: str) -> tuple[dict[str, object], DeviceSnapshot]:
         preset = next((item for item in SCENE_PRESETS if item.id == preset_id), None)
         if preset is None:
             raise KeyError(preset_id)
-        with self._lock:
-            self._client.show_scene(preset.scene)
-            snapshot = self._client.snapshot()
-            self._active_preset = preset.id
-            return self._state_unlocked(), snapshot
+        return self._apply_scene(preset.scene, preset.id)
 
     def device_status(self) -> DeviceSnapshot:
-        with self._lock:
-            return self._client.snapshot()
+        with self._status_lock:
+            snapshot = self._client.snapshot()
+            with self._state_lock:
+                self._last_status = snapshot
+            return snapshot
 
     def front_screen_frame(self) -> DisplayFrame:
-        with self._lock:
+        with self._screen_lock:
             return self._client.front_screen_frame()
+
+    def preview_snapshot(self) -> DisplayFrame | None:
+        """Skip background reads if a command or another screen read is in flight."""
+        if self._command_lock.locked() or not self._screen_lock.acquire(blocking=False):
+            return None
+        try:
+            return self._client.front_screen_frame()
+        finally:
+            self._screen_lock.release()
 
     def stream_front_screen_frames(self) -> AsyncIterator[DisplayFrame]:
         return self._client.stream_front_screen_frames()
 
     def activate_ticker(self, config: TickerConfig) -> tuple[dict[str, object], DeviceSnapshot]:
         """Render and deploy one user-configured ticker."""
-        scene = build_ticker_scene(config)
-        with self._lock:
+        return self._apply_scene(build_ticker_scene(config), "custom-ticker")
+
+    def _apply_scene(
+        self, scene: DisplayScene, preset_id: str
+    ) -> tuple[dict[str, object], DeviceSnapshot]:
+        with self._command_lock:
             self._client.show_scene(scene)
-            snapshot = self._client.snapshot()
-            self._active_preset = "custom-ticker"
-            return self._state_unlocked(), snapshot
+            with self._state_lock:
+                self._active_preset = preset_id
+                # A successful command confirms connectivity. Reuse prior health readings.
+                snapshot = self._last_status or DeviceSnapshot(connected=True)
+                return self._state_unlocked(), replace(snapshot, connected=True)
 
     def capture_device_logs(self) -> DeviceLog:
-        with self._lock:
+        with self._command_lock:
             return self._client.capture_logs()
 
     def set_dynamic(self, enabled: bool) -> dict[str, object]:
-        with self._lock:
+        with self._state_lock:
             self._dynamic_enabled = enabled
             return self._state_unlocked()
 
