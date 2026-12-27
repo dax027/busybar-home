@@ -8,8 +8,8 @@ from build_new_year_animation import firework
 from PIL import Image, ImageDraw
 
 WIDTH, HEIGHT, FPS = 72, 16, 12
-INTRO_FRAMES, TOTAL_FRAMES = 24, 84
 CREAM = (255, 246, 223)
+WHITE = (255, 255, 255)
 GOLD = (255, 198, 84)
 PINK = (255, 94, 145)
 MINT = (86, 248, 151)
@@ -24,6 +24,7 @@ GLYPHS = {
     "'": "11/01/10/00/00/00/00",
     "4": "10010/10010/10010/11111/00010/00010/00010",
     "A": "01110/10001/10001/11111/10001/10001/10001",
+    "B": "11110/10001/10001/11110/10001/10001/11110",
     "C": "01111/10000/10000/10000/10000/10000/01111",
     "D": "11110/10001/10001/10001/10001/10001/11110",
     "E": "11111/10000/10000/11110/10000/10000/11111",
@@ -49,6 +50,7 @@ GLYPHS = {
 
 HEART = (".rr...rr.", "rwwr.rrrr", "rrrrrrrrr", ".rrrrrrr.", "..rrrrr..", "...rrr...", "....r....")
 EGG = ("...ww...", "..wwww..", ".wpwwpw.", ".pppppp.", "wppwwppw", "wwwwwwww", ".pppppp.")
+CHICK = ("...yyy...", "..yyyyy..", ".yyyy.by.", ".yyyyyyoo", "yyyyyyyy.", ".yyyyyy..", "..o..o...")
 CLOVER = (
     "....ggg....",
     "...ggwgg...",
@@ -100,48 +102,97 @@ def sprite(
                 draw.rectangle((left, top, left + scale - 1, top + scale - 1), fill=PALETTE[color])
 
 
-def text(draw: ImageDraw.ImageDraw, label: str, y: int, color: RGB) -> None:
+def text(
+    draw: ImageDraw.ImageDraw,
+    label: str,
+    y: int,
+    color: RGB,
+    *,
+    center: int = WIDTH // 2,
+    stretch: tuple[int, int] = (1, 1),
+) -> None:
     letters = [GLYPHS[letter].split("/") for letter in label]
-    width = sum(len(letter[0]) + 1 for letter in letters) - 1
-    if width > WIDTH:
+    sx, sy = stretch
+    width = (sum(len(letter[0]) + 1 for letter in letters) - 1) * sx
+    x = center - width // 2
+    if x < 0 or x + width > WIDTH or y + 7 * sy > HEIGHT:
         raise ValueError(f"Holiday greeting does not fit: {label}")
-    x = (WIDTH - width) // 2
     for rows in letters:
         for dy, row in enumerate(rows):
             for dx, bit in enumerate(row):
                 if bit == "1":
-                    draw.point((x + dx, y + dy), fill=color)
-        x += len(rows[0]) + 1
+                    left, top = x + dx * sx, y + dy * sy
+                    draw.rectangle((left, top, left + sx - 1, top + sy - 1), fill=color)
+        x += (len(rows[0]) + 1) * sx
 
 
 def valentine(draw: ImageDraw.ImageDraw, frame: int) -> None:
-    pulse = frame % 12 in (2, 3, 4, 7, 8)
-    sprite(draw, HEART, 36, 1 if pulse else 4, scale=2 if pulse else 1)
-    sprite(draw, HEART, 17, 5 - frame // 8)
-    sprite(draw, HEART, 55, 2 + frame // 8)
+    # An airmail envelope stops at the left, then the seal floats out as a heart.
+    x = min(16, -12 + 2 * frame)
+    if frame < 28:
+        draw.rounded_rectangle((x - 11, 5, x + 11, 14), radius=2, fill=(255, 172, 188))
+        fold = PINK if frame < 17 else CREAM
+        draw.line(((x - 10, 6), (x, 11), (x + 10, 6)), fill=fold)
+    if frame >= 14:
+        heart_y = max(2, 10 - (frame - 14))
+        pulse = frame >= 30 and (frame - 30) % 24 in (0, 1, 5)
+        sprite(draw, HEART, x, 1 if pulse else heart_y, scale=2 if pulse else 1)
+    if frame >= 25:
+        text(draw, "BE MINE", 4, PINK, center=48)
+        draw.line((31, 13, 65, 13), fill=(113, 31, 61))
+        sparkle = 31 + (frame - 25) % 35
+        draw.point((sparkle, 13), fill=CREAM)
 
 
 def easter(draw: ImageDraw.ImageDraw, frame: int) -> None:
-    for index, x in enumerate((21, 36, 51)):
-        phase = (frame + index * 4) % 12
-        height = min(phase, 12 - phase)
-        draw.line((x - 4, 14, x + 4, 14), fill=(65, 116, 84))
-        sprite(draw, EGG, x, 7 - height)
-        if index != 1:
-            draw.point((x, 9 - height), fill=PINK if index == 0 else MINT)
+    draw.line((0, 15, WIDTH - 1, 15), fill=(95, 166, 108))
+    if frame < 18:
+        x = 53 + (frame // 3 % 3 - 1)
+        bounce = (0, 2, 3, 2, 0, 0)[frame % 6]
+        sprite(draw, EGG, x, 7 - bounce)
+        if frame >= 12:
+            draw.line(((x - 1, 9 - bounce), (x + 1, 10 - bounce), (x, 12 - bounce)), fill=LILAC)
+    else:
+        hop = (0, 1, 2, 1, 0, 0)[frame % 6] if frame % 24 < 6 else 0
+        sprite(draw, CHICK, 53, 6 - hop)
+        sprite(draw, EGG[-3:], 64, 11)
+    if frame >= 18:
+        text(draw, "HAPPY", 0, CREAM, center=21)
+        text(draw, "EASTER", 8, LILAC, center=21)
 
 
 def patrick(draw: ImageDraw.ImageDraw, frame: int) -> None:
-    sprite(draw, CLOVER, 36, 2 + (frame // 6) % 2)
-    for index in range(7):
-        offset = 7 + (frame + index * 3) % 22
-        y = 3 + (index * 5 + frame // 3) % 11
-        draw.point((36 - offset, y), fill=GOLD)
-        draw.point((36 + offset, y), fill=GOLD)
+    if frame < 22:
+        for index, color in enumerate((RED, ORANGE, GOLD, MINT, BLUE)):
+            arc = (index - 6, index + 1, 36 - index, 23 - index)
+            draw.arc(arc, 181, min(359, 181 + frame * 10), fill=color)
+        sprite(draw, CLOVER, 43, 2 + frame // 6 % 2)
+        draw.rounded_rectangle((29, 11, 41, 15), radius=2, fill=(43, 64, 55))
+        draw.line((30, 11, 40, 11), fill=GOLD)
+        for index in range(3):
+            draw.point((32 + index * 3, 10 - (frame + index * 2) % 7), fill=GOLD)
+    else:
+        text(draw, "ST PATRICK'S", 1, CREAM)
+        text(draw, "DAY", 9, MINT)
+        sprite(draw, CLOVER, 19, 7)
+        sprite(draw, CLOVER, 54, 7)
+        x = 26 + frame % 21
+        draw.line((26, 8, 46, 8), fill=(57, 48, 24))
+        draw.point((x, 8), fill=GOLD)
 
 
 def mothers_day(draw: ImageDraw.ImageDraw, frame: int) -> None:
-    for x, y, color, delay in ((23, 7, LILAC, 3), (36, 4, PINK, 0), (49, 6, (255, 159, 139), 6)):
+    if frame >= 24:
+        text(draw, "HAPPY", 0, CREAM)
+        text(draw, "MOTHER'S DAY", 8, PINK)
+        for x, color in ((10, LILAC), (61, PINK)):
+            draw.line((x - 2, 3, x + 2, 3), fill=color, width=3)
+            draw.line((x, 1, x, 6), fill=color)
+            draw.point((x, 3), fill=CREAM if (frame // 6 + x) % 3 == 0 else GOLD)
+            draw.point((x + 1, 6), fill=MINT)
+        return
+
+    for x, y, color, delay in ((5, 7, LILAC, 3), (13, 4, PINK, 0), (21, 6, (255, 159, 139), 6)):
         age = frame - delay
         if age < 0:
             continue
@@ -154,23 +205,38 @@ def mothers_day(draw: ImageDraw.ImageDraw, frame: int) -> None:
             for dx, dy in ((0, -radius), (-radius, 0), (radius, 0), (0, radius)):
                 draw.rectangle((x + dx - 1, y + dy - 1, x + dx + 1, y + dy + 1), fill=color)
             draw.point((x, y), fill=GOLD if age < 14 else CREAM)
-    if frame >= 14:
-        for index, point in enumerate(((13, 4), (30, 1), (42, 3), (58, 8))):
-            if (frame // 3 + index) % 3 == 0:
-                draw.point(point, fill=CREAM)
+    if frame >= 16:
+        draw.line((4, 13, 22, 13), fill=GOLD)
+        text(draw, "HAPPY", 4, CREAM, center=49)
+        if frame % 18 < 6:
+            draw.point((20 - frame % 6, 2 + frame % 6), fill=CREAM)
 
 
 def fathers_day(draw: ImageDraw.ImageDraw, frame: int) -> None:
+    if frame >= 20:
+        text(draw, "HAPPY", 0, GOLD)
+        text(draw, "FATHER'S DAY", 8, CREAM)
+        for x in (11, 60):
+            draw.line((x - 5, 3, x + 5, 3), fill=BLUE, width=2)
+            highlight = (frame - 20) % 23
+            if highlight <= 10:
+                draw.point((x - 5 + highlight, 3), fill=WHITE)
+        draw.line((3, 15, 68, 15), fill=(39, 79, 142))
+        return
+
     y = 1 + max(0, 8 - frame)
-    draw.line(((30, y + 2), (26, y + 2), (26, y + 4), (30, y + 6)), fill=GOLD)
-    draw.line(((42, y + 2), (46, y + 2), (46, y + 4), (42, y + 6)), fill=GOLD)
-    draw.polygon(((30, y), (42, y), (42, y + 5), (38, y + 8), (34, y + 8), (30, y + 5)), fill=GOLD)
-    draw.rectangle((35, y + 8, 37, y + 11), fill=GOLD)
-    draw.rectangle((31, y + 12, 41, y + 13), fill=BLUE)
-    draw.line((32, y + 1, 40, y + 1), fill=CREAM)
-    if frame >= 8:
-        firework(draw, (18, 7), frame - 8, BLUE, radius=8, spokes=8)
-        firework(draw, (54, 7), frame - 10, GOLD, radius=8, spokes=8)
+    draw.rounded_rectangle((1, 1, 70, 14), radius=3, outline=(39, 79, 142))
+    draw.line(((56, y + 2), (52, y + 2), (52, y + 4), (56, y + 6)), fill=GOLD)
+    draw.line(((64, y + 2), (68, y + 2), (68, y + 4), (64, y + 6)), fill=GOLD)
+    draw.polygon(((56, y), (64, y), (64, y + 5), (60, y + 8), (56, y + 5)), fill=GOLD)
+    draw.line((60, y + 8, 60, y + 10), fill=GOLD)
+    draw.line((56, y + 11, 64, y + 11), fill=GOLD)
+    if frame >= 10:
+        text(draw, "DAD", 2, CREAM, center=28, stretch=(2, 1))
+        draw.line((11, 11, 44, 11), fill=BLUE, width=2)
+        highlight = (frame - 10) % 44
+        if highlight < 34:
+            draw.point((11 + highlight, 11), fill=CREAM)
 
 
 def independence(draw: ImageDraw.ImageDraw, frame: int) -> None:
@@ -179,71 +245,74 @@ def independence(draw: ImageDraw.ImageDraw, frame: int) -> None:
         for x, color in ((21, RED), (51, BLUE)):
             draw.line((x, y, x, min(15, y + 3)), fill=color)
             draw.point((x, y), fill=CREAM)
-    firework(draw, (19, 7), frame - 7, RED, radius=13)
-    firework(draw, (53, 7), frame - 7, BLUE, radius=13)
-    firework(draw, (36, 6), frame - 11, CREAM, radius=11)
+    if frame < 26:
+        firework(draw, (19, 7), frame - 7, RED, radius=13)
+        firework(draw, (53, 7), frame - 7, BLUE, radius=13)
+        firework(draw, (36, 6), frame - 11, CREAM, radius=11)
+    else:
+        for word, center, color in (("4TH", 14, RED), ("OF", 33, WHITE), ("JULY", 55, BLUE)):
+            text(draw, word, 1, color, center=center, stretch=(1, 2))
+        for stripe, color in enumerate((RED, WHITE, BLUE)):
+            x = (frame - 26 + stripe * 7) % 17 - 8
+            draw.line((12 + x, 15, 22 + x, 15), fill=color)
+            draw.line((49 - x, 15, 59 - x, 15), fill=color)
 
 
 def halloween(draw: ImageDraw.ImageDraw, frame: int) -> None:
-    sprite(draw, PUMPKIN, 36, 3)
+    center = max(10, 36 - max(0, frame - 15) * 3)
+    sprite(draw, PUMPKIN, center, 3)
     if frame % 9 < 7:
-        for x, y in ((33, 7), (39, 7), (36, 10), (34, 11), (38, 11)):
-            draw.point((x, y), fill=GOLD)
-    for x, y in ((9 + frame, 3), (62 - frame, 6)):
+        for dx, y in ((-3, 7), (3, 7), (0, 10), (-2, 11), (2, 11)):
+            draw.point((center + dx, y), fill=GOLD)
+    for x, y in (((9 + frame * 2) % 85 - 6, 2), ((62 - frame * 2) % 87 - 7, 14)):
         wing = -1 if frame % 4 < 2 else 1
         draw.line(((x - 4, y + wing), (x - 2, y), (x, y + 1)), fill=LILAC)
         draw.line(((x, y + 1), (x + 2, y), (x + 4, y + wing)), fill=LILAC)
+    if frame >= 24:
+        text(draw, "HALLOWEEN", 4, ORANGE, center=43)
 
 
 def thanksgiving(draw: ImageDraw.ImageDraw, frame: int) -> None:
-    sprite(draw, TURKEY, 25 + frame, 3 + (frame // 3) % 2)
-    for index, x in enumerate((11, 18, 53, 62)):
+    if frame < 28:
+        sprite(draw, TURKEY, 2 * frame - 6, 3 + (frame // 3) % 2)
+    else:
+        # The turkey leaves a little pie on a serving plate.
+        draw.ellipse((1, 12, 21, 15), fill=(96, 62, 93))
+        draw.polygon(((3, 11), (8, 7), (17, 7), (20, 11), (17, 13), (6, 13)), fill=ORANGE)
+        draw.line((5, 11, 18, 11), fill=GOLD, width=2)
+        draw.arc((7, 5 - frame % 3, 12, 10 - frame % 3), 190, 315, fill=CREAM)
+        text(draw, "GIVE", 0, GOLD, center=45)
+        text(draw, "THANKS", 8, CREAM, center=49)
+    for index, x in enumerate((3, 17, 58, 69)):
         y = (frame // 2 + 4 * index) % HEIGHT
-        draw.line((x - 1, y, x + 1, y + 1), fill=GOLD if index % 2 else ORANGE)
+        if frame < 28 or x == 69:
+            draw.line((x - 1, y, x + 1, y + 1), fill=GOLD if index % 2 else ORANGE)
 
 
-HOLIDAYS: tuple[
-    tuple[str, tuple[str, str], RGB, RGB, Callable[[ImageDraw.ImageDraw, int], None]], ...
-] = (
-    ("valentines", ("HAPPY", "VALENTINE'S"), (21, 4, 16), PINK, valentine),
-    ("st_patricks", ("ST PATRICK'S", "DAY"), (4, 18, 12), MINT, patrick),
-    ("easter", ("HAPPY", "EASTER"), (13, 7, 30), LILAC, easter),
-    ("mothers_day", ("HAPPY", "MOTHER'S DAY"), (21, 6, 22), PINK, mothers_day),
-    ("fathers_day", ("HAPPY", "FATHER'S DAY"), (5, 12, 29), GOLD, fathers_day),
-    ("july_4th", ("HAPPY", "4TH OF JULY"), (4, 8, 28), BLUE, independence),
-    ("halloween", ("HAPPY", "HALLOWEEN"), (15, 5, 24), ORANGE, halloween),
-    ("thanksgiving", ("HAPPY", "THANKSGIVING"), (24, 9, 5), GOLD, thanksgiving),
+HOLIDAYS: tuple[tuple[str, RGB, int, Callable[[ImageDraw.ImageDraw, int], None]], ...] = (
+    ("valentines", (21, 4, 16), 84, valentine),
+    ("st_patricks", (4, 18, 12), 76, patrick),
+    ("easter", (13, 7, 30), 78, easter),
+    ("mothers_day", (21, 6, 22), 84, mothers_day),
+    ("fathers_day", (5, 12, 29), 76, fathers_day),
+    ("july_4th", (4, 8, 28), 92, independence),
+    ("halloween", (15, 5, 24), 88, halloween),
+    ("thanksgiving", (24, 9, 5), 84, thanksgiving),
 )
 
 
 def render_frame(
-    lines: tuple[str, str],
-    background: RGB,
-    accent: RGB,
-    intro: Callable[[ImageDraw.ImageDraw, int], None],
-    frame: int,
+    background: RGB, render: Callable[[ImageDraw.ImageDraw, int], None], frame: int
 ) -> Image.Image:
     image = Image.new("RGB", (WIDTH, HEIGHT), background)
-    draw = ImageDraw.Draw(image)
-    if frame < INTRO_FRAMES:
-        intro(draw, frame)
-    else:
-        text(draw, lines[0], 0, CREAM)
-        text(draw, lines[1], 8, accent)
-        # Keep the letters still and animate just the four corner lights.
-        points = ((3, 3), (68, 3), (1, 14), (70, 14))
-        for index, (x, y) in enumerate(points):
-            if index < 2 and len(lines[0]) > 9:
-                continue
-            color = CREAM if (frame // 4 + index) % 4 == 0 else tuple(c // 4 for c in accent)
-            draw.point((x, y), fill=color)
+    render(ImageDraw.Draw(image), frame)
     return image
 
 
 def main() -> None:
     root = Path(__file__).resolve().parents[1] / "src/busybar_home"
-    for name, lines, background, accent, intro in HOLIDAYS:
-        frames = [render_frame(lines, background, accent, intro, i) for i in range(TOTAL_FRAMES)]
+    for name, background, duration, render in HOLIDAYS:
+        frames = [render_frame(background, render, i) for i in range(duration)]
         try:
             write_anim(frames, root / f"assets/{name}_72x16.anim", fps=FPS)
             write_webp(frames, root / f"static/animations/{name}_72x16.webp", fps=FPS)

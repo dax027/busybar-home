@@ -142,6 +142,11 @@ def test_holiday_tiles_follow_calendar_order_and_serve_matching_assets() -> None
         "christmas": "christmas",
     }
     fake = FakeDeviceClient()
+    updated_greetings = {
+        "mothers-day": "HAPPY MOTHER'S DAY",
+        "fathers-day": "HAPPY FATHER'S DAY",
+        "july-4th": "4TH OF JULY",
+    }
     with TestClient(create_web_app(client=fake)) as client:
         presets = client.get("/api/dashboard").json()["presets"]
         assert [preset["id"] for preset in presets[-len(holidays) :]] == list(holidays)
@@ -149,16 +154,25 @@ def test_holiday_tiles_follow_calendar_order_and_serve_matching_assets() -> None
         for preset_id, asset in holidays.items():
             activated = client.post(f"/api/presets/{preset_id}/activate")
             assert activated.status_code == 200
+            if preset_id in updated_greetings:
+                assert fake.scenes[-1].front.text == updated_greetings[preset_id]
             animation = fake.scenes[-1].front_animation
             assert animation is not None and animation.loop and not animation.stock
             assert animation.path == f"{asset}_72x16.anim"
             assert (ANIMATION_ASSET_DIR / animation.path).read_bytes().startswith(b"bicycle0")
             preset = next(item for item in presets if item["id"] == preset_id)
-            assert preset["front_preview"] == f"/static/animations/{asset}_72x16.webp"
-            preview = client.get(preset["front_preview"])
+            preview_url = preset["front_preview"]
+            assert preview_url.split("?", 1)[0] == f"/static/animations/{asset}_72x16.webp"
+            preview = client.get(preview_url)
             assert preview.status_code == 200
             with Image.open(BytesIO(preview.content)) as image:
                 assert image.size == (72, 16) and image.n_frames > 1 and image.info["loop"] == 0
+                if preset_id == "july-4th":
+                    image.seek(image.n_frames - 1)
+                    frame = image.convert("RGB")
+                    assert frame.getpixel((6, 1)) == (255, 64, 74)
+                    assert frame.getpixel((29, 1)) == (255, 255, 255)
+                    assert frame.getpixel((46, 1)) == (84, 153, 255)
 
 
 def test_ticker_preview_is_generated_without_device_command() -> None:
